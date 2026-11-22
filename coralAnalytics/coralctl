@@ -301,7 +301,7 @@ create_backup() {
         fail "pg_dump produced an empty file"
     fi
     mv -- "$temporary" "$backup"
-    docker exec -i "$DB_CONTAINER" pg_restore --list - < "$backup" >/dev/null
+    docker exec -i "$DB_CONTAINER" pg_restore --list < "$backup" >/dev/null
     step "Uploading PostgreSQL backups to Google Drive"
     if ! rclone --contimeout 15s --timeout 60s --retries 1 --low-level-retries 2 \
         copy "$BACKUP_DIR" "$REMOTE_BASE/backups/postgres" --stats 10s; then
@@ -322,7 +322,7 @@ restore_postgres_backup() {
     command -v docker >/dev/null 2>&1 || fail "Install Docker first"
     ensure_remote
     ensure_database
-    docker exec -i "$DB_CONTAINER" pg_restore --list - < "$archive" >/dev/null || \
+    docker exec -i "$DB_CONTAINER" pg_restore --list < "$archive" >/dev/null || \
         fail "File is not a valid pg_dump custom-format archive"
     [[ -t 0 ]] || fail "Run restore interactively so the database replacement can be confirmed"
     read -r -p "Type $POSTGRES_DB to replace the database after restoring: " confirmation
@@ -337,7 +337,7 @@ restore_postgres_backup() {
     db_exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
         -c "CREATE DATABASE \"$stage\" OWNER \"$POSTGRES_USER\""
     docker exec -i -e "PGPASSWORD=$POSTGRES_PASSWORD" "$DB_CONTAINER" \
-        pg_restore --no-owner --no-acl --exit-on-error -U "$POSTGRES_USER" -d "$stage" - < "$archive"
+        pg_restore --no-owner --no-acl --exit-on-error -U "$POSTGRES_USER" -d "$stage" < "$archive"
     local has_table
     has_table="$(db_exec psql -X -At -U "$POSTGRES_USER" -d "$stage" -c "SELECT to_regclass('public.dailystats') IS NOT NULL")"
     [[ "$has_table" == t ]] || fail "Restored archive does not contain public.dailystats"
