@@ -102,71 +102,51 @@ services:
       POSTGRES_PORT: 5432
 
   superset:
-    container_name: coral-analytics-superset
-    labels:
-      - homepage.group=Coral Analytics
-      - homepage.name=Superset
-      - homepage.icon=/icons/superset.jpg
-      - homepage.href=http://coral.${HOST_NAME}
+      container_name: coral-analytics-superset
+      labels:
+        - homepage.group=Coral Analytics
+        - homepage.name=Superset
+        - homepage.icon=/icons/superset.jpg
+        - homepage.href=http://coral.${HOST_NAME}
+        - traefik.enable=true
+        - traefik.docker.network=web_proxy
+        - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
+        - traefik.http.services.coral.loadbalancer.server.port=8088
+      image: coral-analytics-superset:4.1.1
+      build:
+        context: .
+        dockerfile: superset/Dockerfile
+      profiles: ["bi"]
+      restart: unless-stopped
+      depends_on:
+        db:
+          condition: service_healthy
+      ports:
+        - "${SUPERSET_LOCAL_PORT:-8088}:8088"
+      environment:
+        SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+        SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+        SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+        SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
+        SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@example.local}
+        POSTGRES_DB: ${POSTGRES_DB:-coral}
+        POSTGRES_USER: ${POSTGRES_USER:-coral}
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+        POSTGRES_HOST: db
+        POSTGRES_PORT: 5432
+      volumes:
+        - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+        - ./import_superset_exports.py:/app/import_superset_exports.py:ro
+        # - ./superset:/app/superset
+      networks:
+        - web_proxy
+        - coralnet
+      command: ["/usr/bin/run-server.sh"]
 
-      - traefik.enable=true
-      - traefik.docker.network=web_proxy
-      - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
-      - traefik.http.services.coral.loadbalancer.server.port=8088
-    image: coral-analytics-superset:4.1.1
-    build:
-      context: .
-      dockerfile: superset/Dockerfile
-    profiles: ["bi"]
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-      schema-init:
-        condition: service_completed_successfully
-    ports:
-      - "${SUPERSET_LOCAL_PORT:-8088}:8088"
-    environment:
-      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
-      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
-      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
-      SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@example.local}
-      POSTGRES_DB: ${POSTGRES_DB:-coral}
-      POSTGRES_USER: ${POSTGRES_USER:-coral}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      POSTGRES_HOST: db
-      POSTGRES_PORT: 5432
-    volumes:
-      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
-      - ./import_superset_exports.py:/app/import_superset_exports.py:ro
-      - ./superset:/app/superset
 
-    networks:
-      - web_proxy
-      - coralnet
-    command:
-      - /bin/sh
-      - -c
-      - |
-        set -eu
-        superset db upgrade
-        if ! superset fab list-users | grep -F "$${SUPERSET_ADMIN_USERNAME}"; then
-          superset fab create-admin \
-            --username "$${SUPERSET_ADMIN_USERNAME}" \
-            --firstname Coral \
-            --lastname Admin \
-            --email "$${SUPERSET_ADMIN_EMAIL}" \
-            --password "$${SUPERSET_ADMIN_PASSWORD}"
-        fi
-        superset init
-        python /app/import_superset_exports.py
-        exec /usr/bin/run-server.sh
 
 volumes:
   postgres_data:
-
-
 
 networks:
   web_proxy:
