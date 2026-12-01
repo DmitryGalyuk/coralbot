@@ -4,8 +4,8 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     labels:
-      homepage.group: Coral Analytics
-      homepage.name: PostgreSQL
+      homepage.group: Infra
+      homepage.name: PostgreSQL Coral
       homepage.icon: /icons/postgres.png
       homepage.href: http://${HOST_NAME}:${PORT_POSTGRES:-5432}
     environment:
@@ -28,8 +28,8 @@ services:
   importer:
     container_name: coral-analytics-importer
     labels:
-      homepage.group: Coral Analytics
-      homepage.name: Importer
+      homepage.group: Infra
+      homepage.name: Coral Importer
       homepage.icon: /icons/import.png
       homepage.href: http://${HOST_NAME}:${PORT_POSTGRES:-5432}
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
@@ -104,8 +104,8 @@ services:
   superset:
       container_name: coral-analytics-superset
       labels:
-        - homepage.group=Coral Analytics
-        - homepage.name=Superset
+        - homepage.group=Apps
+        - homepage.name=Coral Analytics
         - homepage.icon=/icons/superset.jpg
         - homepage.href=http://coral.${HOST_NAME}
         - traefik.enable=true
@@ -113,16 +113,15 @@ services:
         - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
         - traefik.http.services.coral.loadbalancer.server.port=8088
       image: coral-analytics-superset:4.1.1
-      build:
-        context: .
-        dockerfile: superset/Dockerfile
-      profiles: ["bi"]
+      pull_policy: never
       restart: unless-stopped
       depends_on:
         db:
           condition: service_healthy
       ports:
         - "${SUPERSET_LOCAL_PORT:-8088}:8088"
+      env_file:
+        - .env
       environment:
         SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
         SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
@@ -134,10 +133,6 @@ services:
         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
         POSTGRES_HOST: db
         POSTGRES_PORT: 5432
-      volumes:
-        - ./superset_config.py:/app/pythonpath/superset_config.py:ro
-        - ./import_superset_exports.py:/app/import_superset_exports.py:ro
-        # - ./superset:/app/superset
       networks:
         - web_proxy
         - coralnet
@@ -147,6 +142,8 @@ services:
 
 volumes:
   postgres_data:
+    external: true
+    name: coralanalytics_postgres_data
 
 networks:
   web_proxy:
