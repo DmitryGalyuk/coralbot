@@ -3,7 +3,15 @@ set -Eeuo pipefail
 umask 077
 
 ANALYTICS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$ANALYTICS_DIR/.env"
+STACK_DIR="${CORAL_STACK_DIR:-$HOME/.homeInfra/containers/coral}"
+[[ -d "$STACK_DIR" ]] || STACK_DIR="$ANALYTICS_DIR"
+
+if [[ -f "$STACK_DIR/.env" ]]; then
+    ENV_FILE="$STACK_DIR/.env"
+else
+    ENV_FILE="$ANALYTICS_DIR/.env"
+fi
+
 SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 COMMAND=""
 ACTION="up"
@@ -74,13 +82,20 @@ cleanup() {
 
 read_env_value() {
     local key="$1"
-    local line value
-    line="$(grep -m1 "^${key}=" "$ENV_FILE" || true)"
-    value="${line#*=}"
-    if [[ "$value" == \"*\" && ${#value} -ge 2 ]]; then
-        value="${value:1:${#value}-2}"
-    elif [[ "$value" == \'*\' && ${#value} -ge 2 ]]; then
-        value="${value:1:${#value}-2}"
+    local line value=""
+    line="$(grep -m1 "^${key}=" "$ENV_FILE" 2>/dev/null || true)"
+    if [[ -z "$line" && -f "$HOME/.homeInfra/.env" ]]; then
+        line="$(grep -m1 "^${key}=" "$HOME/.homeInfra/.env" 2>/dev/null || true)"
+    fi
+    if [[ -n "$line" ]]; then
+        value="${line#*=}"
+        if [[ "$value" == \"*\" && ${#value} -ge 2 ]]; then
+            value="${value:1:${#value}-2}"
+        elif [[ "$value" == \'*\' && ${#value} -ge 2 ]]; then
+            value="${value:1:${#value}-2}"
+        fi
+    elif [[ -n "${!key:-}" ]]; then
+        value="${!key}"
     fi
     printf '%s' "$value"
 }
@@ -147,7 +162,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
     if [[ "$COMMAND" == setup ]]; then
         cp "$ANALYTICS_DIR/.env.example" "$ENV_FILE"
         chmod 600 "$ENV_FILE"
-        fail "Created .env. Configure Coral, PostgreSQL, and RCLONE_REMOTE, then rerun"
+        fail "Created $ENV_FILE. Configure Coral, PostgreSQL, and RCLONE_REMOTE, then rerun"
     fi
     fail "Missing $ENV_FILE"
 fi
@@ -162,10 +177,23 @@ REPORT_TIME="$(read_env_value REPORT_TIME)"
 BACKUP_TIME="$(read_env_value BACKUP_TIME)"
 BACKUP_DAY="$(read_env_value BACKUP_DAY)"
 BACKUP_KEEP_LOCAL="$(read_env_value BACKUP_KEEP_LOCAL)"
-REPORT_DIR="$ANALYTICS_DIR/data/reports"
+VOLUMES_ROOT="$(read_env_value VOLUMES)"
+VOLUMES_ROOT="${VOLUMES_ROOT/#\~/$HOME}"
+
+if [[ -n "$VOLUMES_ROOT" ]]; then
+    DATA_DIR="$VOLUMES_ROOT/coral"
+elif [[ -d "$HOME/.homeInfra/volumes/coral" ]]; then
+    DATA_DIR="$HOME/.homeInfra/volumes/coral"
+else
+    DATA_DIR="$ANALYTICS_DIR/data"
+fi
+
+REPORT_DIR="$DATA_DIR/reports"
 INCOMING_DIR="$REPORT_DIR/incoming"
 PROCESSED_DIR="$REPORT_DIR/processed"
 BACKUP_DIR_VALUE="$(read_env_value BACKUP_DIR)"
+BACKUP_DIR_VALUE="${BACKUP_DIR_VALUE/#\~/$HOME}"
+
 export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
 [[ -n "$REPORT_TIME" ]] || REPORT_TIME=02:00
 [[ -n "$BACKUP_TIME" ]] || BACKUP_TIME=03:00
@@ -173,11 +201,11 @@ export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
 [[ -n "$BACKUP_KEEP_LOCAL" ]] || BACKUP_KEEP_LOCAL=3
 [[ -z "$SCHEDULE_OVERRIDE" ]] || REPORT_TIME="$SCHEDULE_OVERRIDE"
 [[ -n "$POSTGRES_LOCAL_PORT" ]] || POSTGRES_LOCAL_PORT=5432
-[[ -n "$BACKUP_DIR_VALUE" ]] || BACKUP_DIR_VALUE=data/backups/postgres
+[[ -n "$BACKUP_DIR_VALUE" ]] || BACKUP_DIR_VALUE=backups/postgres
 if [[ "$BACKUP_DIR_VALUE" = /* ]]; then
     BACKUP_DIR="$BACKUP_DIR_VALUE"
 else
-    BACKUP_DIR="$ANALYTICS_DIR/$BACKUP_DIR_VALUE"
+    BACKUP_DIR="$DATA_DIR/${BACKUP_DIR_VALUE#data/}"
 fi
 REMOTE_BASE="${RCLONE_REMOTE%/}"
 
@@ -191,14 +219,27 @@ REMOTE_BASE="${RCLONE_REMOTE%/}"
 
 compose() {
     docker compose \
-        --project-directory "$ANALYTICS_DIR" \
+        --project-directory "$STACK_DIR" \
         --env-file "$ENV_FILE" \
-        -f "$ANALYTICS_DIR/docker-compose.yml" \
+        -f "$STACK_DIR/docker-compose.yml" \
         "$@"
 }
 
+build_images() {
+    local no_cache="${1:-0}"
+    local -a build_args=()
+    ((no_cache)) && build_args+=(--no-cache)
+
+    if ((no_cache)) || [[ ! -f "$ANALYTICS_DIR/Makefile" ]]; then
+        docker build "${build_args[@]}" -t coral-analytics-superset:latest -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
+        docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/importer.Dockerfile" "$ANALYTICS_DIR"
+    else
+        make -C "$ANALYTICS_DIR" build
+    fi
+}
+
 ensure_data_access() {
-    local data_dir="$ANALYTICS_DIR/data"
+    local data_dir="$DATA_DIR"
     mkdir -p "$data_dir" || true
     if [[ ! -w "$data_dir" || ! -x "$data_dir" ]]; then
         command -v sudo >/dev/null 2>&1 || fail "No write access to $data_dir; fix its ownership with sudo chown -R $(id -u):$(id -g) '$data_dir'"
@@ -211,7 +252,7 @@ ensure_data_access() {
 acquire_data_lock() {
     command -v flock >/dev/null 2>&1 || fail "Install util-linux (flock)"
     ensure_data_access
-    exec 7>"$ANALYTICS_DIR/data/.coralctl-data.lock"
+    exec 7>"$DATA_DIR/.coralctl-data.lock"
     flock -n 7 || fail "Another Coral report, backup, restore, or sync task is already running"
 }
 
@@ -373,7 +414,7 @@ After=docker.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=$ANALYTICS_DIR
+WorkingDirectory=$STACK_DIR
 Environment=HOME=$HOME
 Environment=PATH=$PATH
 ExecStart=$coralctl_path reports
@@ -399,7 +440,7 @@ After=docker.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=$ANALYTICS_DIR
+WorkingDirectory=$STACK_DIR
 Environment=HOME=$HOME
 Environment=PATH=$PATH
 ExecStart=$coralctl_path backup
@@ -466,18 +507,16 @@ start_services() {
     ensure_remote
     ensure_data_access
     mkdir -p "$INCOMING_DIR" "$PROCESSED_DIR" "$BACKUP_DIR"
-    chmod 700 "$ANALYTICS_DIR/data" "$REPORT_DIR" "$INCOMING_DIR" "$PROCESSED_DIR" "$BACKUP_DIR"
+    chmod 700 "$DATA_DIR" "$REPORT_DIR" "$INCOMING_DIR" "$PROCESSED_DIR" "$BACKUP_DIR"
     step "Validating Docker Compose configuration"
     compose config -q
 
     if [[ "$ACTION" == rebuild ]]; then
         step "Rebuilding Docker images without cache"
-        compose --profile bi build --no-cache superset schema-init
-        compose --profile jobs build --no-cache importer
+        build_images 1
     elif [[ "$ACTION" != restart ]]; then
         step "Building Docker images"
-        compose --profile bi build superset schema-init
-        compose --profile jobs build importer
+        build_images 0
     fi
 
     step "Starting PostgreSQL and waiting for health check"
@@ -529,10 +568,8 @@ case "$COMMAND" in
         ;;
     build-importer)
         command -v docker >/dev/null 2>&1 || fail "Install Docker first"
-        step "Building the Superset base image needed by the importer"
-        compose --profile bi build superset
         step "Rebuilding the report importer image"
-        compose --profile jobs build importer
+        docker build -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/importer.Dockerfile" "$ANALYTICS_DIR"
         ;;
     download-report)
         [[ -n "$(read_env_value CORAL_LOGIN)" && -n "$(read_env_value CORAL_PASSWORD)" ]] || fail "Set CORAL_LOGIN and CORAL_PASSWORD in .env"

@@ -33,9 +33,8 @@ services:
       homepage.icon: /icons/import.png
       homepage.href: http://${HOST_NAME}:${PORT_POSTGRES:-5432}
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
-    build:
-      context: .
-      dockerfile: importer.Dockerfile
+    image: coral-analytics-importer:latest
+    pull_policy: never
     profiles: ["jobs"]
     init: true
     depends_on:
@@ -59,13 +58,12 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
     volumes:
-      - ./data:/data
+      - ${VOLUMES}/coral:/data
 
   schema-init:
     container_name: coral-analytics-schema-init
-    build:
-      context: .
-      dockerfile: importer.Dockerfile
+    image: coral-analytics-importer:latest
+    pull_policy: never
     profiles: ["bi"]
     restart: "no"
     depends_on:
@@ -83,9 +81,8 @@ services:
 
   reset-db:
     container_name: coral-analytics-reset-db
-    build:
-      context: .
-      dockerfile: importer.Dockerfile
+    image: coral-analytics-importer:latest
+    pull_policy: never
     profiles: ["maintenance"]
     restart: "no"
     depends_on:
