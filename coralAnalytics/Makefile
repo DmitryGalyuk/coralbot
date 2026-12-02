@@ -1,5 +1,5 @@
 build:
-	docker build -t coral-analytics-superset:4.1.1 -f superset/Dockerfile .
+	docker build -t coral-analytics-superset:latest -f superset/Dockerfile .
 	docker build -t coral-analytics-importer:latest -f importer.Dockerfile .
 
 deploy: build

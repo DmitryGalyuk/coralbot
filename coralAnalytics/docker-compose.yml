@@ -109,7 +109,7 @@ services:
         - traefik.docker.network=web_proxy
         - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
         - traefik.http.services.coral.loadbalancer.server.port=8088
-      image: coral-analytics-superset:4.1.1
+      image: coral-analytics-superset:latest
       pull_policy: never
       restart: unless-stopped
       depends_on:

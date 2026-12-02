@@ -1,4 +1,4 @@
-FROM coral-analytics-superset:4.1.1
+FROM coral-analytics-superset:latest
 
 USER root
 COPY requirements.txt /app/requirements-local.txt

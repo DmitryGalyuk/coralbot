@@ -1,0 +1,194 @@
+dashboard_title: Today
+description: null
+css: ''
+slug: coraltoday
+certified_by: ''
+certification_details: ''
+published: false
+uuid: 12b55655-0957-4449-a57f-72568471526a
+position:
+  CHART-3iN3uabeaKdu9O0w4oBlB:
+    children: []
+    id: CHART-3iN3uabeaKdu9O0w4oBlB
+    meta:
+      chartId: 4
+      height: 50
+      sliceName: RankFunnel
+      uuid: dda85816-ec11-4246-b201-78e210f2f47a
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-BrlGschc8u
+    type: CHART
+  CHART-GLfNxUBCAD:
+    children: []
+    id: CHART-GLfNxUBCAD
+    meta:
+      chartId: 3
+      height: 50
+      sliceName: Pending Orders
+      uuid: 9e292cb0-7a2b-41d3-9e30-f481a305cb36
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Eop2pQZMfgFxL7gItyBSZ
+    type: CHART
+  CHART-explore-1-1:
+    children: []
+    id: CHART-explore-1-1
+    meta:
+      chartId: 1
+      height: 126
+      sliceName: Director structure
+      uuid: 66d80cb7-ca61-4504-a43d-4ddd96e69178
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-r4q9-EEHhIwMneN4SXkH-
+    type: CHART
+  CHART-explore-79-1:
+    children: []
+    id: CHART-explore-79-1
+    meta:
+      chartId: 7
+      height: 50
+      sliceName: TodayValue
+      uuid: 5fa5f8df-8652-4fc2-a8e5-37bcbd712aeb
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Eop2pQZMfgFxL7gItyBSZ
+    type: CHART
+  CHART-explore-87-1:
+    children: []
+    id: CHART-explore-87-1
+    meta:
+      chartId: 6
+      height: 50
+      sliceName: Stucture size
+      uuid: eb04ff52-12e3-4290-9cd1-3f1523e5bd64
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-BrlGschc8u
+    type: CHART
+  DASHBOARD_VERSION_KEY: v2
+  GRID_ID:
+    children:
+    - ROW-Eop2pQZMfgFxL7gItyBSZ
+    - ROW-BrlGschc8u
+    - ROW-r4q9-EEHhIwMneN4SXkH-
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    type: GRID
+  HEADER_ID:
+    id: HEADER_ID
+    meta:
+      text: Today
+    type: HEADER
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  ROW-BrlGschc8u:
+    children:
+    - CHART-explore-87-1
+    - CHART-3iN3uabeaKdu9O0w4oBlB
+    id: ROW-BrlGschc8u
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-Eop2pQZMfgFxL7gItyBSZ:
+    children:
+    - CHART-explore-79-1
+    - CHART-GLfNxUBCAD
+    id: ROW-Eop2pQZMfgFxL7gItyBSZ
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-r4q9-EEHhIwMneN4SXkH-:
+    children:
+    - CHART-explore-1-1
+    id: ROW-r4q9-EEHhIwMneN4SXkH-
+    meta:
+      '0': ROOT_ID
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+metadata:
+  chart_configuration:
+    '1':
+      id: 1
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 3
+        - 4
+        - 6
+        - 7
+    '3':
+      id: 3
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 1
+        - 4
+        - 6
+        - 7
+    '4':
+      id: 4
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 1
+        - 3
+        - 6
+        - 7
+    '6':
+      id: 6
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 1
+        - 3
+        - 4
+        - 7
+  global_chart_configuration:
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope:
+    - 1
+    - 3
+    - 4
+    - 6
+    - 7
+  color_scheme: ''
+  refresh_frequency: 0
+  expanded_slices: {}
+  label_colors: {}
+  timed_refresh_immune_slices: []
+  cross_filters_enabled: true
+  native_filter_configuration: []
+  color_scheme_domain: []
+  shared_label_colors: []
+  default_filters: '{}'
+  map_label_colors: {}
+theme_uuid: null
+version: 1.0.0

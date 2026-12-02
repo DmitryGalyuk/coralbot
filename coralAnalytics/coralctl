@@ -626,11 +626,19 @@ case "$COMMAND" in
         ;;
     export-superset|import-superset)
         command -v docker >/dev/null 2>&1 || fail "Install Docker first"
+        superset_cid="$(compose --profile bi ps -q superset)"
+        [[ -n "$superset_cid" ]] || fail "Superset container is not running"
         if [[ "$COMMAND" == export-superset ]]; then
-            compose --profile bi exec -T -u "${HOST_UID}:${HOST_GID}" superset \
+            compose --profile bi exec -T -u 0 superset \
                 python /app/import_superset_exports.py --export
+            docker exec -u 0 "$superset_cid" sh -c \
+                'tar -cf - -C /app/superset $(ls -1 /app/superset | grep "_export_") && rm -rf /app/superset/*_export_*' \
+                | tar -xf - -C "$ANALYTICS_DIR/superset/"
         else
-            compose --profile bi exec -T superset python /app/import_superset_exports.py
+            docker exec -u 0 "$superset_cid" sh -c 'rm -rf /app/superset/*_export_*'
+            tar -cf - -C "$ANALYTICS_DIR/superset" . \
+                | docker exec -i -u 0 "$superset_cid" tar -xf - -C /app/superset/
+            compose --profile bi exec -T -u 0 superset python /app/import_superset_exports.py
         fi
         ;;
     sync)
