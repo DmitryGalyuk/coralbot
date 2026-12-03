@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Coral report download and Drive upload
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=coral-reports.service
+
+[Install]
+WantedBy=timers.target

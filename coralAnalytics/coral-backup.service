@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up Coral PostgreSQL and upload to Drive
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dmitry/.homeInfra/containers/coral
+Environment=HOME=/home/dmitry
+Environment=PATH=/home/dmitry/.local/bin:/home/dmitry/.vscode-server/cli/servers/Stable-8a14f0cc1b08d531eb83255ea3764ae22aa932b5/server/bin/remote-cli:/home/dmitry/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/dmitry/.vscode-server/data/User/globalStorage/github.copilot-chat/debugCommand:/home/dmitry/.vscode-server/cli/servers/Stable-8a14f0cc1b08d531eb83255ea3764ae22aa932b5/server/bin/copilot-shim
+ExecStart=/home/dmitry/Projects/coralbot/coralAnalytics/coralctl backup
+UMask=0077

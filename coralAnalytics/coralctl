@@ -232,7 +232,7 @@ build_images() {
 
     if ((no_cache)) || [[ ! -f "$ANALYTICS_DIR/Makefile" ]]; then
         docker build "${build_args[@]}" -t coral-analytics-superset:latest -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
-        docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/importer.Dockerfile" "$ANALYTICS_DIR"
+        docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/Dockerfile" "$ANALYTICS_DIR"
     else
         make -C "$ANALYTICS_DIR" build
     fi
@@ -404,65 +404,11 @@ restore_postgres_backup() {
 }
 
 install_timers() {
-    local coralctl_path
-    coralctl_path="$ANALYTICS_DIR/coralctl"
-    mkdir -p "$SYSTEMD_USER_DIR"
-    cat > "$SYSTEMD_USER_DIR/coral-reports.service" <<EOF
-[Unit]
-Description=Download and archive the daily Coral report
-After=docker.service
-
-[Service]
-Type=oneshot
-WorkingDirectory=$STACK_DIR
-Environment=HOME=$HOME
-Environment=PATH=$PATH
-ExecStart=$coralctl_path reports
-UMask=0077
-EOF
-    cat > "$SYSTEMD_USER_DIR/coral-reports.timer" <<EOF
-[Unit]
-Description=Daily Coral report download and Drive upload
-
-[Timer]
-OnCalendar=*-*-* $REPORT_TIME:00
-Persistent=true
-RandomizedDelaySec=300
-Unit=coral-reports.service
-
-[Install]
-WantedBy=timers.target
-EOF
-    cat > "$SYSTEMD_USER_DIR/coral-backup.service" <<EOF
-[Unit]
-Description=Back up Coral PostgreSQL and upload to Drive
-After=docker.service
-
-[Service]
-Type=oneshot
-WorkingDirectory=$STACK_DIR
-Environment=HOME=$HOME
-Environment=PATH=$PATH
-ExecStart=$coralctl_path backup
-UMask=0077
-EOF
-    cat > "$SYSTEMD_USER_DIR/coral-backup.timer" <<EOF
-[Unit]
-Description=Monthly Coral PostgreSQL backup
-
-[Timer]
-OnCalendar=*-*-$BACKUP_DAY $BACKUP_TIME:00
-Persistent=true
-RandomizedDelaySec=300
-Unit=coral-backup.service
-
-[Install]
-WantedBy=timers.target
-EOF
+    INFRA_DIR="$HOME/.homeInfra/containers/coral"
+    mkdir -p "$HOME/.config/systemd/user"
+    ln -sf "$INFRA_DIR"/coral-{reports,backup}.{service,timer} "$HOME/.config/systemd/user/"
     systemctl --user daemon-reload
     systemctl --user enable --now coral-reports.timer coral-backup.timer
-    systemctl --user is-active --quiet coral-reports.timer || fail "Daily reports timer is not active"
-    systemctl --user is-active --quiet coral-backup.timer || fail "Monthly backup timer is not active"
 }
 
 restore_bacpac() {
@@ -569,7 +515,7 @@ case "$COMMAND" in
     build-importer)
         command -v docker >/dev/null 2>&1 || fail "Install Docker first"
         step "Rebuilding the report importer image"
-        docker build -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/importer.Dockerfile" "$ANALYTICS_DIR"
+        docker build -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/Dockerfile" "$ANALYTICS_DIR"
         ;;
     download-report)
         [[ -n "$(read_env_value CORAL_LOGIN)" && -n "$(read_env_value CORAL_PASSWORD)" ]] || fail "Set CORAL_LOGIN and CORAL_PASSWORD in .env"

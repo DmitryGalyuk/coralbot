@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly Coral PostgreSQL backup
+
+[Timer]
+OnCalendar=*-*-15 03:00:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=coral-backup.service
+
+[Install]
+WantedBy=timers.target
