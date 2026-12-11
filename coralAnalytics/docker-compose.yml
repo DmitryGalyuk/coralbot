@@ -104,10 +104,12 @@ services:
         - homepage.group=Apps
         - homepage.name=Coral Analytics
         - homepage.icon=/icons/superset.jpg
-        - homepage.href=http://coral.${HOST_NAME}
+        - homepage.href=https://coral.${HOST_NAME}
         - traefik.enable=true
         - traefik.docker.network=web_proxy
-        - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
+        - traefik.http.routers.coral.rule=Host(`coral.${HOST_NAME}`)
+        - traefik.http.routers.coral.entrypoints=websecure
+        - traefik.http.routers.coral.tls=true
         - traefik.http.services.coral.loadbalancer.server.port=8088
       image: coral-analytics-superset:latest
       pull_policy: never
