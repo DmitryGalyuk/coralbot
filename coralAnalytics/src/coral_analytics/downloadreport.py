@@ -176,13 +176,15 @@ def download_json_report(
     report_meta = data.get("reportData") or {}
     actual_month = report_meta.get("month")
     logging.info(
-        "Downloaded JSON report: type=%s rows=%d requested_month=%s report_month=%s report_date=%s",
+        "Downloaded JSON report: type=%s rows=%d gen_dir=%s requested_month=%s report_month=%s report_date=%s",
         reporttype,
         len(structure),
+        report_meta.get("genNumberDir"),
         month,
         actual_month,
         report_meta.get("date"),
     )
+
     if actual_month and actual_month != month:
         logging.warning(
             "Requested month %s, but Coral API returned reportData.month=%s",

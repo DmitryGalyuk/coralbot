@@ -84,7 +84,7 @@ def fetch_report_bytes(report_date: date, report_format: str) -> tuple[bytes, st
     if report_format == "json":
         lang = os.environ.get("CORAL_LANG", "pl")
         report_period = os.environ.get("REPORT_PERIOD") or report_date.strftime("%Y-%m")
-        report_type = os.environ.get("REPORT_TYPE", "PRep")
+        report_type = os.environ.get("REPORT_TYPE", "DXPRep")
         logger.info(
             "Downloading Coral JSON report: type=%s period=%s", report_type, report_period
         )
