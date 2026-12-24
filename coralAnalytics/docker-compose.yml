@@ -143,7 +143,6 @@ services:
     volumes:
       - ./superset_config.py:/app/pythonpath/superset_config.py:ro
       - ./import_superset_exports.py:/app/import_superset_exports.py:ro
-      - ./superset:/app/superset
 
     networks:
       - web_proxy
