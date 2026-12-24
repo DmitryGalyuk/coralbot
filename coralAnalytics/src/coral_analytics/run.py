@@ -82,7 +82,7 @@ def fetch_report_bytes(report_date: date, report_format: str) -> tuple[bytes, st
     password = os.environ["CORAL_PASSWORD"]
 
     if report_format == "json":
-        lang = os.environ.get("CORAL_LANG", "pl")
+        lang = os.environ.get("CORAL_LANG", "gb")
         report_period = os.environ.get("REPORT_PERIOD") or report_date.strftime("%Y-%m")
         report_type = os.environ.get("REPORT_TYPE", "DXPRep")
         logger.info(
