@@ -7,7 +7,7 @@ services:
       homepage.group: Infra
       homepage.name: Coral PostgreSQL
       homepage.icon: /icons/postgres.png
-      homepage.href: http://${HOST_NAME}:${PORT_POSTGRES:-5432}
+      homepage.href: https://coral.${HOST_NAME}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-coral}
       POSTGRES_USER: ${POSTGRES_USER:-coral}
@@ -28,10 +28,9 @@ services:
   importer:
     container_name: coral-analytics-importer
     labels:
-      homepage.group: Coral Analytics
+      homepage.group: Infra
       homepage.name: Importer
       homepage.icon: /icons/import.png
-      homepage.href: http://${HOST_NAME}:${PORT_POSTGRES:-5432}
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     build:
       context: .
@@ -108,14 +107,14 @@ services:
   superset:
     container_name: coral-analytics-superset
     labels:
-      - homepage.group=Coral Analytics
-      - homepage.name=Superset
+      - homepage.group=Apps
+      - homepage.name=Coral Analytics
       - homepage.icon=/icons/superset.jpg
       - homepage.href=http://coral.${HOST_NAME}
 
       - traefik.enable=true
       - traefik.docker.network=web_proxy
-      - traefik.http.routers.coral.rule=Host(`coral.linbox.lan`)
+      - traefik.http.routers.coral.rule=Host(`coral.${HOST_NAME}`)
       - traefik.http.services.coral.loadbalancer.server.port=8088
     image: coral-analytics-superset:4.1.1
     build:
