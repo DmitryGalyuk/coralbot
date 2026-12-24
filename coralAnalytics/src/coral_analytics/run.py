@@ -10,7 +10,7 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 
-from coral_analytics.downloadreport import download_file, download_json_report
+from coral_analytics.downloadreport import download_json_report
 from coral_analytics.postgres_store import (
     DailyStat,
     UPSERT_COLUMNS,
