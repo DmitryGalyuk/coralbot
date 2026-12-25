@@ -28,6 +28,7 @@ usage() {
 Usage: coralctl [COMMAND] [OPTIONS]
 
 Commands:
+    link               Link coralctl, compose, init-db, .env, and systemd units into .homeInfra
     setup              Start services and install report/backup timers
   restart            Restart PostgreSQL and Superset
   rebuild            Rebuild images, then start services
@@ -113,7 +114,7 @@ elif [[ "$1" != -* ]]; then
         setup|start) COMMAND=setup ;;
         restart) COMMAND=setup; ACTION=restart ;;
         rebuild) COMMAND=setup; ACTION=rebuild ;;
-        reports|download-report|process-reports|refresh-view|build-importer|backup|backup-db|sync-reports|sync-db-backups|restore|restore-db|restore-bacpac|export-superset|import-superset|sync|status) COMMAND="$1" ;;
+        link|reports|download-report|process-reports|refresh-view|build-importer|backup|backup-db|sync-reports|sync-db-backups|restore|restore-db|restore-bacpac|export-superset|import-superset|sync|status) COMMAND="$1" ;;
         *) fail "Unknown command: $1" ;;
     esac
     shift
@@ -157,6 +158,63 @@ while (($#)); do
             ;;
     esac
 done
+
+link_home_infra() {
+    local target_stack_dir="${CORAL_STACK_DIR:-$HOME/.homeInfra/containers/coral}"
+    local infra_env="$(dirname -- "$target_stack_dir")/.env"
+    local volumes_root="" data_dir="" item src dst
+
+    [[ "$(realpath -m -- "$target_stack_dir")" != "$(realpath -m -- "$ANALYTICS_DIR")" ]] \
+        || fail "Target stack dir must differ from repository dir: $ANALYTICS_DIR"
+
+    mkdir -p "$target_stack_dir" "$SYSTEMD_USER_DIR"
+
+    if [[ -e "$target_stack_dir/init-db" && ! -L "$target_stack_dir/init-db" ]]; then
+        fail "$target_stack_dir/init-db is not a symlink; remove it first and rerun coralctl link"
+    fi
+
+    for item in coralctl docker-compose.yml init-db coral-reports.service coral-reports.timer coral-backup.service coral-backup.timer; do
+        src="$ANALYTICS_DIR/$item"
+        dst="$target_stack_dir/$item"
+        [[ -e "$src" ]] || fail "Missing source: $src"
+        ln -sfn "$src" "$dst"
+    done
+
+    if [[ ! -e "$target_stack_dir/.env" && ! -L "$target_stack_dir/.env" && -f "$infra_env" ]]; then
+        ln -sfn "../.env" "$target_stack_dir/.env"
+    fi
+
+    if [[ -f "$target_stack_dir/.env" ]]; then
+        volumes_root="$(grep -m1 '^VOLUMES=' "$target_stack_dir/.env" 2>/dev/null | cut -d= -f2- || true)"
+    elif [[ -f "$infra_env" ]]; then
+        volumes_root="$(grep -m1 '^VOLUMES=' "$infra_env" 2>/dev/null | cut -d= -f2- || true)"
+    fi
+    volumes_root="${volumes_root%\"}"
+    volumes_root="${volumes_root#\"}"
+    volumes_root="${volumes_root%\'}"
+    volumes_root="${volumes_root#\'}"
+    volumes_root="${volumes_root/#\~/$HOME}"
+    [[ -n "$volumes_root" ]] || volumes_root="$HOME/.homeInfra/volumes"
+    data_dir="$volumes_root/coral"
+
+    mkdir -p "$data_dir/reports/incoming" "$data_dir/reports/processed" "$data_dir/backups/postgres"
+    chmod 700 "$data_dir" "$data_dir/reports" "$data_dir/reports/incoming" "$data_dir/reports/processed" "$data_dir/backups" "$data_dir/backups/postgres"
+
+    for item in coral-reports.service coral-reports.timer coral-backup.service coral-backup.timer; do
+        ln -sfn "$target_stack_dir/$item" "$SYSTEMD_USER_DIR/$item"
+    done
+
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+        systemctl --user daemon-reload
+    fi
+
+    step "Linked stack into $target_stack_dir, data dirs under $data_dir, and systemd units into $SYSTEMD_USER_DIR"
+}
+
+if [[ "$COMMAND" == link ]]; then
+    link_home_infra
+    exit 0
+fi
 
 if [[ ! -f "$ENV_FILE" ]]; then
     if [[ "$COMMAND" == setup ]]; then
@@ -230,12 +288,8 @@ build_images() {
     local -a build_args=()
     ((no_cache)) && build_args+=(--no-cache)
 
-    if ((no_cache)) || [[ ! -f "$ANALYTICS_DIR/Makefile" ]]; then
-        docker build "${build_args[@]}" -t coral-analytics-superset:6.1.0 -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
-        docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/Dockerfile" "$ANALYTICS_DIR"
-    else
-        make -C "$ANALYTICS_DIR" build
-    fi
+    docker build "${build_args[@]}" -t coral-analytics-superset:6.1.0 -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
+    docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/Dockerfile" "$ANALYTICS_DIR"
 }
 
 ensure_data_access() {
