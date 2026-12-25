@@ -28,27 +28,27 @@ usage() {
 Usage: coralctl [COMMAND] [OPTIONS]
 
 Commands:
-    link               Link coralctl, compose, init-db, .env, and systemd units into .homeInfra
-    setup              Start services and install report/backup timers
-  restart            Restart PostgreSQL and Superset
-  rebuild            Rebuild images, then start services
-    build-importer     Rebuild only the report importer image
-  reports            Download/process a report, archive it, and upload reports
-    download-report    Download a Coral report into the incoming queue
-    process-reports    Import queued reports and refresh the materialized view
-    refresh-view       Recalculate public.coral_stats_mv
-  backup             Create a local PostgreSQL dump and upload backups
-    backup-db          Create and upload a PostgreSQL dump
-    sync-reports       Upload local reports to Google Drive
-    sync-db-backups    Upload local PostgreSQL backups to Google Drive
-    restore-db FILE    Restore a PostgreSQL custom-format dump after confirmation
-    restore FILE       Alias for restore-db
-    restore-bacpac FILE Restore a SQL Server BACPAC into PostgreSQL
-    export-superset     Export datasets, charts, dashboards and database configs to Git files
-    import-superset     Import the latest Superset export from Git files
-  sync               Upload local reports and database backups to Google Drive
-  status             Show service and timer status
-
+    link                 Link coralctl, compose, init-db, .env, and systemd units into .homeInfra
+    setup                Start services and install report/backup timers
+    restart              Restart PostgreSQL and Superset
+    rebuild              Rebuild images, then start services
+    build-importer       Rebuild only the report importer image
+    reports              Download/process a report, archive it, and upload reports
+    download-report      Download a Coral report into the incoming queue
+    process-reports      Import queued reports and refresh the materialized view
+    refresh-view         Recalculate public.coral_stats_mv
+    backup               Create a local PostgreSQL dump and upload backups
+    backup-db            Create and upload a PostgreSQL dump
+    sync-reports         Upload local reports to Google Drive
+    sync-db-backups      Upload local PostgreSQL backups to Google Drive
+    restore-db FILE      Restore a PostgreSQL custom-format dump after confirmation
+    restore FILE         Alias for restore-db
+    restore-bacpac FILE  Restore a SQL Server BACPAC into PostgreSQL
+    export-superset      Export datasets, charts, dashboards and database configs to Git files
+    import-superset      Import the latest Superset export from Git files
+    sync                 Upload local reports and database backups to Google Drive
+    status               Show service and timer status
+ 
 Options:
   --restart          Restart services during setup
   --rebuild          Rebuild images without Docker build cache
