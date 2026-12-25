@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 umask 077
 
-ANALYTICS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ANALYTICS_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
 STACK_DIR="${CORAL_STACK_DIR:-$HOME/.homeInfra/containers/coral}"
 [[ -d "$STACK_DIR" ]] || STACK_DIR="$ANALYTICS_DIR"
 
@@ -231,7 +231,7 @@ build_images() {
     ((no_cache)) && build_args+=(--no-cache)
 
     if ((no_cache)) || [[ ! -f "$ANALYTICS_DIR/Makefile" ]]; then
-        docker build "${build_args[@]}" -t coral-analytics-superset:latest -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
+        docker build "${build_args[@]}" -t coral-analytics-superset:6.1.0 -f "$ANALYTICS_DIR/superset/Dockerfile" "$ANALYTICS_DIR"
         docker build "${build_args[@]}" -t coral-analytics-importer:latest -f "$ANALYTICS_DIR/Dockerfile" "$ANALYTICS_DIR"
     else
         make -C "$ANALYTICS_DIR" build

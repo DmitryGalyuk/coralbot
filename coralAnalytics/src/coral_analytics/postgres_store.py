@@ -189,5 +189,5 @@ def upsert_report(engine, dataframe: pd.DataFrame, file_name: str, report_date: 
 
 
 def process_report_bytes(engine, report_contents: bytes, file_name: str, report_date: date) -> int:
-    dataframe = report_to_table(report_contents)
+    dataframe = report_to_table(report_contents, file_name=file_name)
     return upsert_report(engine, dataframe, file_name, report_date)
